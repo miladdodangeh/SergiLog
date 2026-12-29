@@ -1,3 +1,4 @@
+
 name: Build SurgiLog APK
 
 on:
@@ -10,6 +11,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -24,17 +26,27 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -o SergiLog.zip
-          cd SurgiLog
+          unzip -o SurgiLog.zip -d extracted
+          echo "ZIP contents:"
+          find extracted -maxdepth 3 -type f | head -80
+          PROJECT=$(dirname "$(find extracted -name pubspec.yaml | head -1)")
+          if [ -z "$PROJECT" ] || [ "$PROJECT" = "extracted" ]; then
+            echo "Flutter project not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          cd "$PROJECT"
           flutter create --platforms=android --org com.surgilog --project-name surgilog .
 
       - name: Build APK
-        working-directory: SurgiLog
         run: |
+          cd "$PROJECT"
           flutter pub get
           flutter build apk --debug
 
       - uses: actions/upload-artifact@v4
         with:
           name: SurgiLog-APK
-          path: SurgiLog/build/app/outputs/flutter-apk/app-debug.apk
+          path: ${{ env.PROJECT }}/build/app/outputs/flutter-apk/app-debug.apk
+
+          
