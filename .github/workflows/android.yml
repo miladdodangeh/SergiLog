@@ -1,0 +1,40 @@
+name: Build SurgiLog APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SurgiLog.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract project
+        run: |
+          unzip -o SergiLog.zip
+          cd SurgiLog
+          flutter create --platforms=android --org com.surgilog --project-name surgilog .
+
+      - name: Build APK
+        working-directory: SurgiLog
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SurgiLog-APK
+          path: SurgiLog/build/app/outputs/flutter-apk/app-debug.apk
